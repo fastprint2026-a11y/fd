@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ZAIN.NET Crypto Futures – Full Upgrade (Realtime + Ranking + Alerts)</title>
+<!-- Lightweight Charts -->
+<script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{--bg:#071024;--card:#0f1724;--muted:#9fb0c8;--text:#e6f2ff;--accent:#22c55e;--danger:#ff6b6b;--glass:#0b1424}
+:root.light{--bg:#f6f8fb;--card:#ffffff;--muted:#547489;--text:#07202b;--accent:#0b6b4f;--danger:#b92b2b;--glass:#eef3f8}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Segoe UI,Roboto,Helvetica,Arial,system-ui}
+.wrap{max-width:1320px;margin:12px auto;padding:12px}
+header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:18px;margin:0}
+.controls{display:grid;grid-template-columns:repeat(12,1fr);gap:8px;width:100%}
+.c{grid-column:auto/span 3}
+@media(max-width:900px){.c{grid-column:auto/span 6}}
+@media(max-width:600px){.c{grid-column:auto/span 12}}
+input,select,button,textarea{width:100%;padding:8px;border-radius:8px;border:1px solid #21324a;background:#071822;color:var(--text)}
+button{cursor:pointer}
+button.primary{background:linear-gradient(180deg,#0b6b4f,#0a5a42);border:none;color:#e9fff1}
+.grid{display:grid;grid-template-columns:1fr 460px;gap:12px}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border-radius:12px;padding:12px;border:1px solid #122033}
+#chart{height:360px}
+.list{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+@media(max-width:980px){.list{grid-template-columns:1fr}}
+.coin{padding:10px;border-radius:10px;border:1px solid #17283a;background:linear-gradient(180deg,#071422,#081826);display:flex;flex-direction:column;gap:8px}
+.coin:hover{outline:1px solid #1f324a;cursor:pointer}
+.pill{display:inline-block;padding:4px 8px;border-radius:999px;font-size:12px}
+.pill.long{background:#063;color:#bfffe0}
+.pill.short{background:#600;color:#ffdede}
+.pill.neutral{background:#30343a;color:#cbd5e1}
+.pill.queue{background:#263142;color:#b8d0ff;border:1px dashed #3b4f75}
+.muted{color:var(--muted);font-size:13px}
+.small{font-size:12px;color:#9fb0c8}
+.kpi{display:flex;gap:8px;flex-wrap:wrap}
+.kpi .box{background:#071826;padding:8px;border-radius:8px;border:1px solid #123045}
+.history{max-height:240px;overflow:auto;font-size:13px;white-space:pre-wrap}
+.footer{margin-top:12px;color:var(--muted);font-size:13px;text-align:center}
+.link{font-size:12px;text-decoration:underline;color:#a7c3ff;cursor:pointer;align-self:flex-start}
+.link:hover{opacity:.85}
+.toggle-box{display:flex;gap:6px;flex-wrap:wrap;font-size:12px}
+.toggle-box label{display:flex;align-items:center;gap:4px}
+.exchange-badge{font-size:11px;padding:3px 6px;border-radius:6px;background:#0b2a3f;color:#9fd1ff;margin-left:6px}
+.mm-table{width:100%;border-collapse:collapse;margin-top:8px}
+.mm-table th,.mm-table td{border:1px solid #16304a;padding:6px;font-size:12px;text-align:center}
+.mm-table th{background:#0b1b30}
+.badge{display:inline-block;padding:2px 6px;border-radius:6px;background:#0a1a2e;border:1px solid #123045;font-size:11px;color:#9fb0c8}
+.search-row{display:flex;gap:8px}
+
+/* preserve hidden elements and IDs from original 900+ script for compatibility */
+#historyContainer { display:block; }
+#scrib { display:none; white-space:pre-wrap; width:100%; height:150px; padding:8px; background:#071826; color:var(--text); border-radius:8px; border:1px solid #123045; }
+.keterangan-inline{margin-top:8px;padding:10px;border-radius:8px;background:#071826;border:1px solid #123045}
+.keterangan-header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.keterangan-pre{white-space:pre-wrap;font-size:13px;color:#dff3ff}
+.copy-btn{margin-left:8px;padding:6px 8px;border-radius:8px;background:#0b6b4f;border:none;color:#e9fff1;cursor:pointer}
+.hr{height:1px;background:#0d1c32;margin:8px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>ZAIN.NET Crypto Futures – Full Upgrade</h1>
+  <div class="small muted">Realtime WebSocket • Volume confirmation • Ranking • Alerts (browser / Telegram) • Cloud history option</div>
+  <div style="margin-left:auto; display:flex; gap:8px; align-items:center;">
+    <label class="small muted">Tema:</label>
+    <select id="themeSelect" style="width:160px; padding:8px; border-radius:8px; border:1px solid #21324a; background:#071822; color:var(--text)">
+      <option value="dark">Dark</option>
+      <option value="light">Light</option>
+    </select>
+  </div>
+</header>
+
+<section class="card controls" style="margin-bottom:12px">
+  <div class="c"><label>Timeframes
+    <select id="tf" multiple>
+      <option value="1m">1m</option>
+      <option value="5m">5m</option>
+      <option value="15m">15m</option>
+      <option value="30m">30m</option>
+      <option value="1h" selected>1h</option>
+      <option value="4h" selected>4h</option>
+      <option value="1d" selected>1d</option>
+    </select></label></div>
+
+  <div class="c"><label>Jumlah candle
+    <input id="limit" type="number" min="50" max="1000" value="300"></label></div>
+
+  <div class="c"><label>Top N USDT
+    <input id="topN" type="number" min="5" max="200" value="30"></label></div>
+
+  <div class="c"><label>Modal (IDR)
+    <input id="capital" type="number" placeholder="Masukkan modal (Rp)" value="1000000"></label></div>
+
+  <div class="c"><label>IDR per USDT
+    <input id="idrPerUSDT" type="number" placeholder="Rp per USDT" value="15000"></label></div>
+
+  <div class="c"><label>Telegram webhook (opsional)
+    <input id="tgWebhook" placeholder="https://your-server/webhook" /></label></div>
+
+  <div class="c"><label>Filter
+    <select id="filter">
+      <option value="all">Semua</option>
+      <option value="long">LONG</option>
+      <option value="short">SHORT</option>
+      <option value="queue">ANTRIAN</option>
+    </select></label></div>
+
+  <div class="c"><label>Sort
+    <select id="sort">
+      <option value="score">Score</option>
+      <option value="volume">Volume</option>
+      <option value="change">%Change</option>
+      <option value="symbol">Symbol</option>
+    </select></label></div>
+
+  <div class="c"><label>Search
+    <input id="search" placeholder="BTC, ETH..." /></label></div>
+
+  <div class="c" style="grid-column:span 12">
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="primary" id="startBtn">Start Realtime Scan</button>
+      <button id="stopBtn">Stop</button>
+      <button id="exportBtn" style="background:#0a2b3f;color:#fff">Export History</button>
+      <div class="small muted" style="margin-left:8px">Status: <span id="status">Idle</span></div>
+    </div>
+    <div style="margin-top:10px;" class="toggle-box">
+      <span class="badge">Tampilkan di Chart:</span>
+      <label><input type="checkbox" id="useEMA" checked>EMA</label>
+      <label><input type="checkbox" id="useVWAP" checked>VWAP</label>
+      <label><input type="checkbox" id="useBB" checked>BB</label>
+      <label><input type="checkbox" id="useSR" checked>S/R</label>
+      <label><input type="checkbox" id="usePattern" checked>Pattern</label>
+    </div>
+  </div>
+</section>
+
+<div class="grid">
+  <div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="kpi" id="kpis"></div>
+        <div style="display:flex;gap:8px;align-items:center"><div class="small muted">Log: <span id="scanLog">—</span></div></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+        <div class="search-row" style="flex:1">
+          <input id="minVolUsd" placeholder="Min volume (USD) e.g. 1000000" />
+          <select id="rankBy"><option value="score">Rank by Score</option><option value="vol">Rank by Vol</option></select>
+        </div>
+        <div style="margin-left:12px" class="small muted">Realtime connections: <span id="wsCount">0</span></div>
+      </div>
+      <div id="list" class="list" style="margin-top:12px"></div>
+    </div>
+
+    <div id="historyContainer" class="card" style="margin-top:12px;display:block">
+      <h3>History (cloud optional)</h3>
+      <div id="historyContent" class="history muted"></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h3>Chart</h3>
+      <div id="chart"></div>
+      <div id="chartInfo" class="small muted" style="margin-top:8px"></div>
+      <div id="analysis" class="analysis small"></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h3>Logs</h3>
+      <div id="log" class="small muted" style="max-height:240px;overflow:auto;white-space:pre-wrap"></div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">DYOR. Upload server optional untuk menyimpan history & webhook alerts.</div>
+</div>
+
+<script>
+/* -----------------------------
+   Helper & Theme
+   -----------------------------*/
+const DOM = s => document.querySelector(s);
+const fmt = (n,d=2)=> Number(n).toLocaleString('id-ID',{maximumFractionDigits:d});
+function logLine(msg){ const l = DOM('#log'); l.innerText += new Date().toLocaleTimeString() + ' • ' + msg + '\n'; l.scrollTop = l.scrollHeight; DOM('#scanLog').innerText = msg; console.log(msg); }
+function applyTheme(name){ document.documentElement.className = name==='light' ? 'light' : ''; try{ localStorage.setItem('zain_theme', name); }catch(e){} }
+try{ const t = localStorage.getItem('zain_theme')||'dark'; DOM('#themeSelect').value=t; applyTheme(t);}catch(e){applyTheme('dark')}
+DOM('#themeSelect').addEventListener('change', (e)=> applyTheme(e.target.value));
+
+/* -----------------------------
+   Basic TA helpers (kept lightweight)
+   -----------------------------*/
+function SMA(data,p){ let out=[],s=0; for(let i=0;i<data.length;i++){ s+=data[i]; if(i>=p) s-=data[i-p]; out.push(i>=p-1? s/p : null); } return out; }
+function EMA(data,p){ let out=[],k=2/(p+1),prev=null; for(let i=0;i<data.length;i++){ prev = prev===null ? data[i] : (data[i]-prev)*k + prev; out.push(prev); } return out; }
+function RSI(closes,p=14){ let out=Array(closes.length).fill(null), g=0,l=0; for(let i=1;i<closes.length;i++){ let d=closes[i]-closes[i-1], gg=Math.max(d,0), ll=Math.max(-d,0); if(i<=p){ g+=gg; l+=ll; if(i===p){ let rs=g/Math.max(l,1e-9); out[i]=100-100/(1+rs); } } else { g=(g*(p-1)+gg)/p; l=(l*(p-1)+ll)/p; let rs=g/Math.max(l,1e-9); out[i]=100-100/(1+rs); } } return out; }
+function BB(closes,p=20,mul=2){ let sma=SMA(closes,p); return closes.map((c,i)=>{ if(i<p-1) return null; let sd=Math.sqrt(closes.slice(i-p+1,i+1).reduce((a,b)=>a+(b-sma[i])**2,0)/p); return { upper: sma[i]+mul*sd, lower: sma[i]-mul*sd }; }); }
+function ATR(highs,lows,closes,p=14){ let out=[]; for(let i=0;i<closes.length;i++){ if(i===0){ out.push(highs[i]-lows[i]); continue;} let tr=Math.max(highs[i]-lows[i], Math.abs(highs[i]-closes[i-1]), Math.abs(lows[i]-closes[i-1])); out.push(tr); } return SMA(out,p); }
+function VWAP(candles){ // simple VWAP per dataset
+  let cumPV=0,cumV=0; const out=[]; for(const c of candles){ const typical = (c.high + c.low + c.close)/3; cumPV += typical * c.volume; cumV += c.volume; out.push(cumPV / Math.max(1,cumV)); } return out; }
+
+/* -----------------------------
+   Scoring with volume confirmation
+   -----------------------------*/
+function analyzeFromCandles(normalized){ const highs=normalized.map(k=>k.high), lows=normalized.map(k=>k.low), closes=normalized.map(k=>k.close), vols=normalized.map(k=>k.volume||0); const last=closes.at(-1)||0; const ema50=EMA(closes,50), ema200=EMA(closes,200); const ma20=SMA(closes,20), ma50=SMA(closes,50); const rsi=RSI(closes,14); const atr=ATR(highs,lows,closes,14); const avgVol=SMA(vols,20).at(-1)||(vols.reduce((a,b)=>a+b,0)/Math.max(1,vols.length)); const vwap = VWAP(normalized); const bb = BB(closes,20,2); const trend = (ma20.at(-1)||0) > (ma50.at(-1)||0) ? 'up' : (ma20.at(-1)||0) < (ma50.at(-1)||0)? 'down' : 'flat'; const emaTrend = (ema50.at(-1)||0) > (ema200.at(-1)||0) ? 'up' : (ema50.at(-1)||0) < (ema200.at(-1)||0) ? 'down' : 'flat'; const macdHist = null; const rsiVal=rsi.at(-1)||50; const volNow=vols.at(-1)||0; return {highs,lows,closes,vols,last,ema50,ema200,ma20,ma50,rsi,atr,avgVol,bb,trend,emaTrend,macdHist,rsiVal,volNow,vwap}; }
+function scoreIndicators(ind){ const w={trendEMA:2,trendMA:1.2,rsi:1,volume:1,breakout:1.8}; let score=0; const reasons=[]; if(ind.emaTrend==='up'){ score+=w.trendEMA; reasons.push('EMA50>200'); } else if(ind.emaTrend==='down'){ score-=w.trendEMA; reasons.push('EMA50<200'); } if(ind.trend==='up'){ score+=w.trendMA; } else if(ind.trend==='down'){ score-=w.trendMA; } if(ind.rsiVal>60){ score+=w.rsi; reasons.push('RSI>60'); } else if(ind.rsiVal<40){ score-=w.rsi; reasons.push('RSI<40'); } if(ind.volNow > ind.avgVol * 1.15){ score += w.volume; reasons.push('Vol spike'); } else if(ind.volNow < ind.avgVol * 0.6){ score -= 0.5; reasons.push('Low vol'); } // breakout confirmation
+ const last = ind.last; const bb = ind.bb.at(-1); if(bb && last>bb.upper){ score += w.breakout; reasons.push('BB breakout'); } if(ind.vwap && last > ind.vwap.at(-1)) reasons.push('Price above VWAP'); return {score,reasons}; }
+function signalFromScore(scoreObj, threshold=2.5){ if(scoreObj.score >= threshold) return 'long'; if(scoreObj.score <= -threshold) return 'short'; return 'queue'; }
+
+/* -----------------------------
+   Exchanges & WebSocket (Binance) with REST fallback
+   -----------------------------*/
+const EXCHANGES = [
+  { name:'Binance', wsBase:'wss://fstream.binance.com/ws', restKlines:'https://fapi.binance.com/fapi/v1/klines', restTick:'https://fapi.binance.com/fapi/v1/ticker/24hr' }
+];
+
+// Helper: fetch tickers (REST) then sort
+async function fetchTickersREST(){ try{ const r = await fetch(EXCHANGES[0].restTick); const data = await r.json(); return data.filter(t=>t.symbol && t.symbol.endsWith('USDT')).map(t=>({symbol:t.symbol,lastPrice:+t.lastPrice,quoteVolume:+t.quoteVolume,priceChangePercent:+t.priceChangePercent})); }catch(e){ logLine('REST ticker failed: '+e.message); return []; } }
+
+/* -----------------------------
+   Storage & History (local + cloud optional)
+   -----------------------------*/
+const HIST_KEY = 'zain_upgrade_hist_v1';
+function getHistory(){ try{return JSON.parse(localStorage.getItem(HIST_KEY)||'[]');}catch(e){return[]} }
+function setHistory(h){ localStorage.setItem(HIST_KEY, JSON.stringify(h)); updateHistoryUI(); }
+function appendHistory(entry){ const h=getHistory(); h.unshift(entry); setHistory(h.slice(0,500)); }
+function exportHistory(){ const h=getHistory(); const blob=new Blob([JSON.stringify(h,null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='zain_history.json'; a.click(); URL.revokeObjectURL(url); }
+function updateHistoryUI(){ const h=getHistory(); const el=DOM('#historyContent'); if(!h||h.length===0) el.innerText='(kosong)'; else el.innerText = h.map(it=>`${it.time} • ${it.symbol} • ${it.side.toUpperCase()} • score:${fmt(it.score,2)} • pos≈${fmt(it.posSize,4)} USDT`).slice(0,200).join('\n'); }
+DOM('#exportBtn').addEventListener('click', exportHistory);
+updateHistoryUI();
+
+/* -----------------------------
+   Chart init
+   -----------------------------*/
+let chart, series, emaSeries, vwapSeries, bbUpper, bbLower, priceLines=[];
+function initChart(){ if(chart) return; chart = LightweightCharts.createChart(DOM('#chart'), { width:DOM('#chart').clientWidth, height:360, layout:{background: {color: 'transparent'}, textColor: 'var(--text)'}, rightPriceScale:{borderVisible:false}, timeScale:{borderVisible:false} }); series = chart.addCandlestickSeries(); }
+function clearPriceLines(){ for(const p of priceLines){ try{ series.removePriceLine(p);}catch{} } priceLines=[]; }
+function addSRPriceLines(supports,resistances){ clearPriceLines(); supports.forEach(p=> priceLines.push(series.createPriceLine({price:p, color:'#6ee7b7',lineWidth:1,title:'S'}))); resistances.forEach(p=> priceLines.push(series.createPriceLine({price:p, color:'#fda4af',lineWidth:1,title:'R'}))); }
+
+/* -----------------------------
+   Main Realtime Scan (WebSocket) + Ranking
+   -----------------------------*/
+let store = new Map();
+let wsMap = new Map();
+let running = false;
+DOM('#startBtn').addEventListener('click', startRealtime);
+DOM('#stopBtn').addEventListener('click', stopRealtime);
+async function startRealtime(){ if(running) return; running=true; DOM('#status').innerText='Starting...'; logLine('Starting realtime scan'); const topN = +DOM('#topN').value || 30; const minVolUSD = +DOM('#minVolUsd').value || 0; const tickers = await fetchTickersREST(); const coins = tickers.sort((a,b)=> (b.quoteVolume||0)-(a.quoteVolume||0)).slice(0, Math.min(topN, tickers.length)); DOM('#status').innerText='Connecting WS'; // open ws per symbol (binance combined stream would be better but using single streams per coin for simplicity)
+ for(const c of coins){ if(!running) break; try{ const symLower = c.symbol.toLowerCase(); const wsUrl = `${EXCHANGES[0].wsBase}/${symLower}@kline_1m`; const ws = new WebSocket(wsUrl); ws.onopen = ()=>{ wsMap.set(c.symbol, ws); DOM('#wsCount').innerText = wsMap.size; }; ws.onmessage = (ev)=>{ try{ const msg = JSON.parse(ev.data); if(msg.k){ handleKlineUpdate(c.symbol, msg.k); } }catch(e){} }; ws.onclose = ()=>{ wsMap.delete(c.symbol); DOM('#wsCount').innerText = wsMap.size; }; ws.onerror = (e)=>{ logLine('WS error '+c.symbol); }; }catch(e){ logLine('WS connect fail '+c.symbol); }
+ await sleep(40);
+ }
+ DOM('#status').innerText='Realtime connected'; }
+
+function stopRealtime(){ running=false; for(const ws of wsMap.values()){ try{ ws.close(); }catch{} } wsMap.clear(); DOM('#wsCount').innerText='0'; DOM('#status').innerText='Stopped'; logLine('Realtime stopped'); }
+
+// handle incoming kline update (Binance kline payload)
+async function handleKlineUpdate(symbol,k){ // k: {t,o,h,l,c,v,x,isFinal,...}
+  try{
+    const isFinal = k.x; const open=+k.o, high=+k.h, low=+k.l, close=+k.c, vol=+k.v;
+    // we will fetch recent candles via REST for indicator calc to keep it simple and accurate (websocket gives one candle)
+    const normalized = await fetchKlinesREST(symbol,'1m', 300);
+    if(!normalized || normalized.length<50) return;
+    // normalized structure: [{time,open,high,low,close,volume}]
+    const ind = analyzeFromCandles(normalized);
+    const sc = scoreIndicators(ind);
+    const sig = signalFromScore(sc, 2.5);
+    const mm = getMMbyTF('1m');
+    const cap = +DOM('#capital').value || 1000000; const idrPerUSDT = +DOM('#idrPerUSDT').value || 15000; const slAmountIDR = cap*(mm.sl/100); const riskUSDT = slAmountIDR/idrPerUSDT; const slAbs = Math.max(1e-9, (ind.atr.at(-1)||1)); const posSize = Math.max(0, riskUSDT / slAbs);
+    const item = { symbol, last: ind.last, side: sig, score: sc.score, reasons: sc.reasons, ind, posSize, time: new Date().toISOString() };
+    store.set(symbol,item); renderRanking(); // push to history if strong signal and final candle
+    if(isFinal && Math.abs(sc.score) >= 3){ appendHistory({time:item.time, symbol, side:sig, score:sc.score, posSize}); // send alert
+      notifyBrowser(`${symbol} ${sig.toUpperCase()} signal • score ${fmt(sc.score,2)}`);
+      sendTelegram(`${symbol} ${sig.toUpperCase()} • score ${fmt(sc.score,2)} • last ${fmt(ind.last)}`, DOM('#tgWebhook').value);
+    }
+  }catch(e){ console.error(e); }
+}
+
+// REST klines fetch helper (binance futures)
+async function fetchKlinesREST(symbol, interval='1m', limit=300){ try{ const url = `${EXCHANGES[0].restKlines}?symbol=${symbol}&interval=${interval}&limit=${limit}`; const r = await fetch(url); const data = await r.json(); if(!Array.isArray(data)) return null; return data.map(k=>({time: Math.floor(k[0]/1000), open:+k[1], high:+k[2], low:+k[3], close:+k[4], volume:+k[5]})); }catch(e){ logLine('Klines REST failed '+symbol+' '+e.message); return null; } }
+
+/* -----------------------------
+   Rendering & ranking
+   -----------------------------*/
+function renderRanking(){ const arr = Array.from(store.values()); const minVol = +DOM('#minVolUsd').value || 0; let filtered = arr.filter(x=> true); const sortBy = DOM('#sort').value || 'score'; if(sortBy==='score') filtered.sort((a,b)=>b.score-a.score); else if(sortBy==='volume') filtered.sort((a,b)=> (b.ind.avgVol||0)-(a.ind.avgVol||0)); else if(sortBy==='change') filtered.sort((a,b)=> (b.ind.last||0)-(a.ind.last||0)); DOM('#list').innerHTML=''; for(const item of filtered.slice(0,100)) renderCard(item); const longC = filtered.filter(x=>x.side==='long').length; const shortC = filtered.filter(x=>x.side==='short').length; const queueC = filtered.filter(x=>x.side==='queue').length; DOM('#kpis').innerHTML = `<div class="box">LONG: ${longC}</div><div class="box">SHORT: ${shortC}</div><div class="box">ANTRIAN: ${queueC}</div><div class="box">Total: ${filtered.length}</div>`; }
+
+function renderCard(item){ const listDiv = DOM('#list'); const div = document.createElement('div'); div.className='coin'; const exchBadge = `<span class="exchange-badge">BIN</span>`; div.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><strong>${item.symbol}</strong><span style="display:flex;align-items:center"><span class="${pillClass(item.side)}">${pillText(item.side)}</span>${exchBadge}</span></div><div class="small">Price: ${fmt(item.last)} • Score: ${fmt(item.score,2)}</div><div class="signal-desc">${(item.reasons||[]).slice(0,4).join(' • ')}</div><div class="small">pos≈${fmt(item.posSize,4)} USDT</div><div style="display:flex;gap:8px;margin-top:6px;"><div class="link" data-s="${item.symbol}">Lihat chart →</div><div class="link" data-k="${item.symbol}">Keterangan</div></div>`; const kbox=document.createElement('div'); kbox.className='keterangan-inline'; kbox.style.display='none'; div.appendChild(kbox);
+ div.querySelector('[data-s]').onclick = (e)=>{ e.stopPropagation(); loadChartBySymbol(item.symbol); };
+ div.querySelector('[data-k]').onclick = (e)=>{ e.stopPropagation(); toggleKeteranganInline(item.symbol, kbox); };
+ listDiv.appendChild(div);
+}
+function pillClass(s){ if(s==='long') return 'pill long'; if(s==='short') return 'pill short'; if(s==='queue') return 'pill queue'; return 'pill neutral'; }
+function pillText(s){ if(s==='long') return 'LONG'; if(s==='short') return 'SHORT'; if(s==='queue') return 'ANTRIAN'; return 'NEUTRAL'; }
+
+/* -----------------------------
+   Keterangan inline
+   -----------------------------*/
+function buildKeteranganText(item){ const mm = getMMbyTF('1m'); const cap = +DOM('#capital').value || 1000000; const idr = +DOM('#idrPerUSDT').value || 15000; const slRp = Math.round(cap*(mm.sl/100)); const txt = `Symbol: ${item.symbol}\nSide: ${item.side}\nScore: ${fmt(item.score,2)}\nPos approx: ${fmt(item.posSize,4)} USDT\nLast: ${fmt(item.last)}\nReasons:\n${item.reasons.join('\n')}`; return {txt}; }
+function toggleKeteranganInline(symbol, container){ const item = store.get(symbol); if(!item) return alert('Data belum tersedia'); if(container.style.display==='none' || container.innerHTML===''){ const {txt} = buildKeteranganText(item); container.innerHTML = `<div class="keterangan-header"><strong>Keterangan — ${symbol}</strong><div><button class="copy-btn" id="copy-${symbol}">Copy</button><button class="copy-btn" id="save-${symbol}">Simpan History</button></div></div><div class="hr"></div><pre style="white-space:pre-wrap">${txt}</pre>`; container.style.display='block'; document.getElementById(`copy-${symbol}`).onclick = async ()=>{ try{ await navigator.clipboard.writeText(txt); alert('Copied'); }catch(e){ alert('Clipboard fail'); } }; document.getElementById(`save-${symbol}`).onclick = ()=>{ appendHistory({time:new Date().toISOString(), symbol, side:item.side, score:item.score, posSize:item.posSize}); alert('Saved to history'); }; } else { container.style.display='none'; container.innerHTML=''; } }
+
+/* -----------------------------
+   Chart load
+   -----------------------------*/
+async function loadChartBySymbol(symbol){ const normalized = await fetchKlinesREST(symbol,'1m',500); if(!normalized) return alert('Data chart gagal'); initChart(); series.setData(normalized.map(d=>({time:d.time, open:d.open, high:d.high, low:d.low, close:d.close}))); if(DOM('#useEMA').checked){ if(!emaSeries) emaSeries = chart.addLineSeries({color:'yellow'}); const closes = normalized.map(x=>x.close); const ema50 = EMA(closes,50); const emaData = normalized.map((c,i)=>({time:c.time, value: ema50[i]})).filter(x=>x.value!=null); if(emaData.length) emaSeries.setData(emaData); } else { if(emaSeries){ chart.removeSeries(emaSeries); emaSeries=null; } }
+ if(DOM('#useVWAP').checked){ if(!vwapSeries) vwapSeries = chart.addLineSeries({color:'cyan'}); const vwap = VWAP(normalized); const vwapData = normalized.map((c,i)=>({time:c.time, value: vwap[i]})).filter(Boolean); if(vwapData.length) vwapSeries.setData(vwapData); } else { if(vwapSeries){ chart.removeSeries(vwapSeries); vwapSeries=null; } }
+ if(DOM('#useBB').checked){ if(!bbUpper) bbUpper = chart.addLineSeries({color:'gray'}); if(!bbLower) bbLower = chart.addLineSeries({color:'gray'}); const closes = normalized.map(x=>x.close); const bb = BB(closes,20,2); const up = normalized.map((c,i)=>bb[i]?{time:c.time,value:bb[i].upper}:null).filter(Boolean); const low = normalized.map((c,i)=>bb[i]?{time:c.time,value:bb[i].lower}:null).filter(Boolean); if(up.length) bbUpper.setData(up); if(low.length) bbLower.setData(low); } else { if(bbUpper){ chart.removeSeries(bbUpper); bbUpper=null; } if(bbLower){ chart.removeSeries(bbLower); bbLower=null; } }
+ DOM('#chartInfo').innerText = `${symbol} • TF 1m`; }
+
+/* -----------------------------
+   Alerts: Browser & Telegram
+   -----------------------------*/
+function notifyBrowser(msg){ if(Notification && Notification.permission==='granted'){ new Notification('ZAIN.NET Alert', {body: msg}); } else if(Notification && Notification.permission!=='denied'){ Notification.requestPermission().then(p=>{ if(p==='granted') new Notification('ZAIN.NET Alert',{body:msg}); }); } }
+async function sendTelegram(text, webhook){ if(!webhook) return; try{ await fetch(webhook, {method:'POST',headers:{'Content-Type':'application/json'},body: JSON.stringify({text})}); }catch(e){ logLine('Telegram send failed'); } }
+
+/* -----------------------------
+   Utilities & mapping
+   -----------------------------*/
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+function getMMbyTF(tf){ switch((tf||'').toLowerCase()){ case '1m': return { sl:0.6,tp1:0.9,tp2:1.2,tp3:1.8,label:'1m'}; case '5m': return { sl:1,tp1:1.5,tp2:2.5,tp3:3.5,label:'5m'}; case '15m': return { sl:1.5,tp1:2,tp2:3,tp3:4,label:'15m'}; case '1h': return { sl:2.5,tp1:3,tp2:4.5,tp3:6,label:'1h'}; default: return { sl:1,tp1:1.5,tp2:2.5,tp3:3.5,label:'5m'} } }
+
+/* -----------------------------
+   Init
+   -----------------------------*/
+logLine('Upgrade script ready. Tekan Start Realtime Scan.'); updateHistoryUI();
+</script>
+</body>
+</html>
